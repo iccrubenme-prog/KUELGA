@@ -99,6 +99,7 @@ iframe{width:100%;height:560px;border:1px solid var(--line);border-radius:10px;m
 .cm{display:flex;align-items:center;justify-content:space-between}.cm button{width:44px;height:44px;border-radius:50%;font-size:26px;line-height:1;color:var(--vino)}.cm button:hover{background:var(--rosa)}.cd{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center}.cd span{font-size:13px;font-weight:600;color:var(--sub);padding:6px 0}.cd button{min-height:44px;border-radius:10px;font-weight:600}.cd button:hover{background:#f6eff2}.cd .hoy{box-shadow:inset 0 0 0 2px var(--sol)}.cd [aria-pressed=true]{background:var(--vino);color:#fff}
 #me h3{font-size:16px;margin:4px 0 8px}.hr{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-bottom:12px}.hr .chip{padding:0;border-radius:10px}.hr.ap{grid-template-columns:1fr 1fr}#me .btn{width:100%}
 @media(max-width:760px){#me{width:100%;max-width:none;margin:auto 0 0;border-radius:20px 20px 0 0;padding:16px 16px calc(18px + env(safe-area-inset-bottom));animation:sube .2s ease-out}.ops1 button{min-height:54px;font-size:17px}}@keyframes sube{from{transform:translateY(40px);opacity:.4}}@media(prefers-reduced-motion:reduce){#me{animation:none}}
+.est.CONFIRMADO{background-color:var(--rosa);border-color:#c47a96;color:var(--vino)}.est.SURTIDO{background-color:var(--vino);border-color:var(--vino);color:#fff}.est.est.est.SURTIDO{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='9'%3E%3Cpath d='M1 1l6 6 6-6' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
 </style>
 </head>
 <body class="cerrada">
@@ -123,7 +124,11 @@ const API_URL='https://script.google.com/macros/s/AKfycbw6Iev6djoRNiUdzyrFTr-ibc
 const LS={g:k=>{try{return localStorage.getItem(k)}catch(e){return null}},s:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}},q:k=>{try{localStorage.removeItem(k)}catch(e){}}};
 let K=(location.hash.match(/k=(\w{20,})/)||[])[1]||'';if(K){LS.s('kg_adm',K);history.replaceState(null,'',location.pathname+location.search)}else K=LS.g('kg_adm')||'';
 addEventListener('hashchange',()=>{if(/k=\w{20,}/.test(location.hash))location.reload()});
-async function G(f,...a){let r;try{r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,f,a})})).json()}catch(e){throw Error('No hay conexión con la hoja. Revisa tu internet e intenta de nuevo.')}
+/* Los cambios se guardan de uno en uno, en el orden en que se hicieron. Si algo cambió mientras se leía la hoja, esa lectura ya es vieja: se descarta y se lee otra vez. */
+let cola=Promise.resolve(),mut=0,porG=0;
+function G(f,...a){if(!['cambiar','cambiarPrenda','guardarBanco'].includes(f))return G0(f,...a);mut++;porG++;const x=cola.then(()=>G0(f,...a));cola=x.catch(()=>{}).then(()=>{porG--;mut++});return x}
+async function leeD(){for(;;){while(porG)await cola;const m=mut,n=await G0('datos');if(m===mut)return n}}
+async function G0(f,...a){let r;try{r=await(await fetch(API_URL,{method:'POST',body:JSON.stringify({k:K,f,a})})).json()}catch(e){throw Error('No hay conexión con la hoja. Revisa tu internet e intenta de nuevo.')}
   if(!r.ok){if(r.clave)fuera();throw Error(r.msg)}return r.r}
 /* ---------- Portada, NIP y huella ----------
    Con la sesión abierta, la clave del enlace está guardada en este dispositivo. Al tocar Salir se borra y solo queda cifrada:
@@ -183,16 +188,17 @@ const falla=e=>String(e&&e.message||e).replace(/^(Error|Exception): /,'');
 
 /* ---------- Sincronización ---------- */
 async function lee(){if(leyendo||!K)return;const k0=K;if(!/^https:/.test(API_URL)){descubre();$('#m').innerHTML='<p class="vacio">Falta pegar la URL /exec en index.html.</p>';return}leyendo=true;$('#act').disabled=true;$('#hora').textContent='Leyendo…';
-  try{const n=await G('datos');if(K!==k0){leyendo=false;$('#act').disabled=false;if(K)lee();return}D=n;const o=NIPV();if(!o||o.h!==await marca(K)){if(!acc().querySelector('.tecl'))creaNip()}else if(!$('#por').hidden)descubre();bInst();$('#hora').textContent='Al día: '+D.hora;pinta();if(ab&&$('#d').open&&tab==='pedido')abre(ab,tab)}
+  try{const n=await leeD();if(K!==k0){leyendo=false;$('#act').disabled=false;if(K)lee();return}D=n;const o=NIPV();if(!o||o.h!==await marca(K)){if(!acc().querySelector('.tecl'))creaNip()}else if(!$('#por').hidden)descubre();bInst();$('#hora').textContent='Al día: '+D.hora;pinta();if(ab&&$('#d').open&&tab==='pedido')abre(ab,tab)}
   catch(e){$('#hora').textContent='Sin conexión con la hoja';if(!K)$('#hora').textContent='';else if(!$('#por').hidden){if($('#eE')){$('#eE').textContent=falla(e);$('#en').querySelector('button').textContent='Entrar'}else if(NIPV()){descubre();$('#m').innerHTML=`<div class="vacio"><h2>No se pudo leer la hoja</h2><p class="err">${esc(falla(e))}</p></div>`}else acc().innerHTML=`<h1>No se pudo leer la hoja</h1><p>${esc(falla(e))}</p><button class="sol" id="re">Intentar otra vez</button>`,$('#re').onclick=lee}else if(!D)$('#m').innerHTML=`<div class="vacio"><h2>No se pudo leer la hoja</h2><p class="err">${esc(falla(e))}</p></div>`;else aviso(falla(e),1)}
   leyendo=false;$('#act').disabled=false}
 $('#act').onclick=lee;$('#sal').onclick=salir;
 let ult=Date.now();setInterval(()=>{if(!document.hidden&&Date.now()-ult>18e4){ult=Date.now();lee()}},15e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ult>6e4){ult=Date.now();lee()}});
-async function cambia(p,campo,valor,linea){const antes=campo==='surtido'?p.lineas[linea].surtido:p[campo];
+const alDia=p=>D&&D.pedidos.find(x=>x.folio===p.folio)||p;
+async function cambia(p,campo,valor,linea){p=alDia(p);const antes=campo==='surtido'?p.lineas[linea].surtido:p[campo];
   if(campo==='surtido')p.lineas[linea].surtido=valor;else p[campo]=valor;pinta();
-  try{const g=await G('cambiar',p.folio,campo,valor,linea??0,equipo);if(campo==='estado'){const r=D.pedidos.find(x=>x.folio===p.folio)||p;p.ultimo=r.ultimo=g.ultimo||''}aviso('Guardado en tu hoja')}
-  catch(e){const r=D.pedidos.find(x=>x.folio===p.folio)||p;if(campo==='surtido')r.lineas[linea].surtido=antes;else r[campo]=antes;pinta();if($('#d').open)abre(r.folio,tab);aviso('No se guardó. '+falla(e),1)}}
+  try{const g=await G('cambiar',p.folio,campo,valor,linea??0,equipo);if(!D)return;if(campo==='estado'){const r=alDia(p);p.ultimo=r.ultimo=g.ultimo||''}aviso('Guardado en tu hoja')}
+  catch(e){if(!D)return;const r=alDia(p);if(campo==='surtido')r.lineas[linea].surtido=antes;else if(r[campo]===valor)r[campo]=antes;pinta();if($('#d').open)abre(r.folio,tab);aviso('No se guardó. '+falla(e),1)}}
 
 /* ---------- Resumen ---------- */
 const f0=s=>new Date(s.slice(0,10)+'T12:00:00'),iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`,mas=(s,n)=>{const d=f0(s);d.setDate(d.getDate()+n);return iso(d)},corta=s=>{const d=f0(s);return d.getDate()+' '+MES[d.getMonth()]};
@@ -211,7 +217,7 @@ function resumen(){const [a,b]=rango(),P=D.pedidos.filter(p=>p.estado!=='CANCELA
   <div><dt>Pedidos</dt><dd>${P.length}</dd></div><div><dt>Ticket promedio</dt><dd>${P.length?m$(v/P.length):'—'}</dd></div><div><dt>Por cobrar, con envío</dt><dd>${m$(S(deb,'total'))}</dd></div></dl></section>
   ${!P.length?'<div class="panel solo vacio">No hay pedidos en este periodo.</div>':`${a!==b?`<section class="panel solo"><h2>Ganancia por <span id="gU"></span></h2><div class="graf" id="gr"></div><details><summary>Ver en tabla</summary><div id="gT"></div></details></section>`:''}
   <div class="dos"><section class="panel"><h2>Por categoría</h2>${tab(cat,'Categoría',1)}</section><section class="panel"><h2>Lo que más deja</h2>${tab(pro,'Producto')}</section></div>`}
-  <p class="nota">No incluye pedidos cancelados. La ganancia es el precio menos el costo de la prenda; el envío cobrado (${m$(S(P,'envio'))}) no se cuenta como ganancia ni como costo.</p><p class="nota">Versión 31 dic, 00:10</p>`;
+  <p class="nota">No incluye pedidos cancelados. La ganancia es el precio menos el costo de la prenda; el envío cobrado (${m$(S(P,'envio'))}) no se cuenta como ganancia ni como costo.</p><p class="nota">Versión 31 dic, 01:00</p>`;
   if(P.length&&a!==b)grafica(P,a,b)}
 function grafica(P,a,b){const dias=Math.round((f0(b)-f0(a))/864e5)+1,u=dias<=31?'día':dias<=180?'semana':'mes',L=[];
   for(let s=a;s<=b;){let e;if(u==='día')e=s;else if(u==='semana')e=mas(s,6);else{const d=f0(s);e=iso(new Date(d.getFullYear(),d.getMonth()+1,0,12))}if(e>b)e=b;L.push({a:s,b:e,g:0,v:0,n:0});s=mas(e,1)}
@@ -253,7 +259,7 @@ $('#meX').onclick=()=>men.close();men.addEventListener('click',e=>{if(e.target==
 men.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d||!$('#meC .ops1'))return;e.preventDefault();const L=[...men.querySelectorAll('.ops1 button')];L[(L.indexOf(document.activeElement)+d+L.length)%L.length].focus()});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-est]');if(!b||!D)return;const p=D.pedidos.find(p=>p.folio===b.dataset.est);if(!p)return;
   menu(b,'Estado del pedido',`<div class="ops1">${(EST.includes(p.estado)?EST:[p.estado,...EST]).map(x=>`<button type="button" data-op="${esc(x)}" aria-pressed="${x===p.estado}"><i class="pt ${esc(x)}"></i>${esc(NOM(x||'—'))}</button>`).join('')}</div>`);
-  $('#meC').onclick=async ev=>{const o=ev.target.closest('[data-op]');if(!o)return;const v=o.dataset.op;men.close();if(v===p.estado||v==='CANCELADO'&&!await seguro(p))return;
+  $('#meC').onclick=async ev=>{const o=ev.target.closest('[data-op]');if(!o)return;const v=o.dataset.op;men.close();if(v===alDia(p).estado||v==='CANCELADO'&&!await seguro(p))return;
     const g=cambia(p,'estado',v);if($('#d').open&&tab==='pedido')abre(ab,tab);g.then(()=>{if($('#d').open&&tab==='pedido'&&!men.open)abre(ab,tab)})}});
 /* calendario y hora: llenan los campos ocultos #eD y #eT */
 const pon2=(id,v)=>{const x=$(id);x.value=v;x.dispatchEvent(new Event('input'));etiE()},hor12=v=>{const [h,m]=v.split(':').map(Number);return `${h%12||12}:${String(m).padStart(2,'0')} ${h<12?'am':'pm'}`};
@@ -285,7 +291,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-cp]');if(!
   $('#cpC').onclick=ev=>{const x=ev.target.closest('[data-g]');if(!x)return;if(x.dataset.g==='c'){c=x.dataset.v;$('#cpO').value=''}else t=x.dataset.v;ve()};
   $('#cpO').oninput=()=>{c=$('#cpO').value.trim()||l.color;ve()};
   $('#cpS').onclick=async()=>{const g=$('#cpS');if(c===l.color&&t===l.talla){d.close();return}g.disabled=true;g.textContent='Guardando…';
-    try{await G('cambiarPrenda',{folio:p.folio,linea:i,id:l.id,color:c,talla:t});D=await G('datos');pinta();d.close();if($('#d').open&&ab)abre(ab,tab);aviso('Prenda cambiada. Las tarjetas ya salen así')}catch(x){$('#cpE').textContent='No se guardó. '+falla(x)}g.disabled=false;g.textContent='Guardar'};d.showModal()});
+    try{await G('cambiarPrenda',{folio:p.folio,linea:i,id:l.id,color:c,talla:t});const n=await leeD();if(!K)return;D=n;pinta();d.close();if($('#d').open&&ab)abre(ab,tab);aviso('Prenda cambiada. Las tarjetas ya salen así')}catch(x){$('#cpE').textContent='No se guardó. '+falla(x)}g.disabled=false;g.textContent='Guardar'};d.showModal()});
 $('#cpN').onclick=()=>$('#cp').close();
 const foto=(p,i)=>{const l=p.lineas[i];return l.foto?`<button type="button" class="ver" data-vf="${esc(p.folio)}" data-vi="${i}" aria-label="Ver foto de ${esc(l.n)}, clave ${esc(l.id)}"><img src="${esc(l.foto)}" alt="" loading="lazy"></button>`:''};
 /* foto en pantalla completa, con lo que cobra el proveedor por pieza */
@@ -400,8 +406,10 @@ function dibujaB(p,b,x,c,{cabe,pon,V,S,W}){const cp=conP(p,b),o=cp?36:0,B=D.banc
   if(b.e){const q=cuando(p),t='Entrega: '+q.f+(q.h?', '+q.h:'');cen(t,1222,uno(t,'600 #px Figtree,sans-serif',30,18,940),S);const l=ent(p).l.trim();cen(l,1256,uno(l,'600 #px Figtree,sans-serif',26,16,940),S)}
   cen('Tu próximo favorito ya está colgado',1312,'600 32px Figtree,sans-serif','#ffe9f1');return c}
 const listaP=(p,b)=>conP(p,b)?`\n\nTu pedido:\n${p.lineas.map(l=>`${l.q} × ${l.n}, ${l.color}, ${tallaL(l)}`).join('\n')}`:'';
-const textoB=(p,b)=>`Hola, ${pila(p)}. Aquí tienes los datos para tu transferencia.\n\nBanco: ${D.banco.banco}\nTitular: ${D.banco.titular}\nCLABE: ${D.banco.clabe}\nConcepto: ${p.folio}\nTotal: ${m$(p.total)}${listaP(p,b)}\n\nMándanos tu comprobante por este chat. ${b.m.trim()}${b.e?`\n\nEntrega: ${cuando(p).f}${cuando(p).h?', '+cuando(p).h:''}\n${ent(p).l.trim()}`:''}\n\n${D.cfg.nombre}`;
-const texto=(p,b)=>b.k==='transferencia'&&D.banco?textoB(p,b):`Hola, ${pila(p)}. ${b.m.trim()}${listaP(p,b)}\n\nPedido ${p.folio}${b.e?`\n${b.k==='entregado'?'Entregado':'Entrega'}: ${cuando(p).f}${cuando(p).h?', '+cuando(p).h:''}\n${ent(p).l.trim()}\nTotal: ${m$(p.total)}${p.pagado?' (pagado)':''}`:''}\n\n${D.cfg.nombre}${D.cfg.url?'\n'+D.cfg.url:''}`;
+/* enlace de «Mi pedido»; no va en cancelados ni después de la entrega */
+const sigueT=(p,b)=>p.estado==='CANCELADO'||p.estado==='ENTREGADO'||b.k==='entregado'?'':`\n\nMira aquí cómo va tu pedido:\n${D.cfg.base||'https://iccrubenme-prog.github.io/TIENDA_DE_ROPA/'}pedido.html#${p.folio}\nTe pedirá los últimos 4 dígitos de tu WhatsApp.`;
+const textoB=(p,b)=>`Hola, ${pila(p)}. Aquí tienes los datos para tu transferencia.\n\nBanco: ${D.banco.banco}\nTitular: ${D.banco.titular}\nCLABE: ${D.banco.clabe}\nConcepto: ${p.folio}\nTotal: ${m$(p.total)}${listaP(p,b)}\n\nMándanos tu comprobante por este chat. ${b.m.trim()}${b.e?`\n\nEntrega: ${cuando(p).f}${cuando(p).h?', '+cuando(p).h:''}\n${ent(p).l.trim()}`:''}${sigueT(p,b)}\n\n${D.cfg.nombre}`;
+const texto=(p,b)=>b.k==='transferencia'&&D.banco?textoB(p,b):`Hola, ${pila(p)}. ${b.m.trim()}${listaP(p,b)}\n\nPedido ${p.folio}${b.e?`\n${b.k==='entregado'?'Entregado':'Entrega'}: ${cuando(p).f}${cuando(p).h?', '+cuando(p).h:''}\n${ent(p).l.trim()}\nTotal: ${m$(p.total)}${p.pagado?' (pagado)':''}`:''}${sigueT(p,b)}\n\n${D.cfg.nombre}${D.cfg.url?'\n'+D.cfg.url:''}`;
 let tz,rn=0;const refr=(p,b)=>{clearTimeout(tz);tz=setTimeout(async()=>{const n=++rn,c=await dibuja(p,b),i=$('#tj');if(n===rn&&i&&ab===p.folio)i.src=c.toDataURL('image/png')},120)};
 const camposE=(p,b)=>{const e=ent(p);return `<label class="sw" style="margin-bottom:4px"><input type="checkbox" id="bp" ${b.pr!==0?'checked':''}> Mostrar las prendas del pedido</label><div class="cams" style="margin:0 0 10px">${p.lineas.map((l,i)=>`<button type="button" class="camb" data-cp="${esc(p.folio)}" data-ci="${i}">¿Fue otro color o talla? ${esc(l.n)}</button>`).join('<br>')}</div><label class="sw" style="margin-bottom:10px"><input type="checkbox" id="be" ${b.e?'checked':''}> Mostrar fecha y lugar de entrega</label><fieldset class="entr" id="eF" ${b.e?'':'hidden'}><legend>Entrega</legend><div class="rap"><button type="button" class="chip" data-dia="0">Hoy</button> <button type="button" class="chip" data-dia="1">Mañana</button> <button type="button" class="chip" data-dia="p">La del pedido</button></div><div class="dos2"><div class="campo"><span id="eDt">Fecha</span><input type="hidden" id="eD" value="${esc(e.d)}"><button type="button" class="pick" id="eDb" aria-haspopup="dialog" aria-labelledby="eDt eDb"></button></div><div class="campo"><span id="eTt">Hora exacta</span><input type="hidden" id="eT"><button type="button" class="pick" id="eTb" aria-haspopup="dialog" aria-labelledby="eTt eTb"></button></div></div><label class="campo">Horario que verá el cliente<input id="eH" maxlength="50" value="${esc(e.h)}" placeholder="a las 3:30 pm"></label><label class="campo">Lugar<input id="eL" maxlength="160" value="${esc(e.l)}"></label><button type="button" class="btn alt" id="eG">Guardar fecha y hora en la hoja</button></fieldset>`};
 /* re = lo que hay que refrescar cuando cambia la entrega */
