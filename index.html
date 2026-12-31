@@ -188,11 +188,11 @@ const falla=e=>String(e&&e.message||e).replace(/^(Error|Exception): /,'');
 
 /* ---------- Sincronización ---------- */
 async function lee(){if(leyendo||!K)return;const k0=K;if(!/^https:/.test(API_URL)){descubre();$('#m').innerHTML='<p class="vacio">Falta pegar la URL /exec en index.html.</p>';return}leyendo=true;$('#act').disabled=true;$('#hora').textContent='Leyendo…';
-  try{const n=await leeD();if(K!==k0){leyendo=false;$('#act').disabled=false;if(K)lee();return}D=n;const o=NIPV();if(!o||o.h!==await marca(K)){if(!acc().querySelector('.tecl'))creaNip()}else if(!$('#por').hidden)descubre();bInst();$('#hora').textContent='Al día: '+D.hora;pinta();if(ab&&$('#d').open&&tab==='pedido')abre(ab,tab)}
+  try{const n=await leeD();if(K!==k0){leyendo=false;$('#act').disabled=false;if(K)lee();return}D=n;const o=NIPV();if(!o||o.h!==await marca(K)){if(!acc().querySelector('.tecl'))creaNip()}else if(!$('#por').hidden)descubre();bInst();$('#hora').textContent='Al día: '+D.hora;pinta();if(ab&&$('#d').open){if(!D.pedidos.some(x=>x.folio===ab)){for(const q of ['#me','#cp','#cf'])if($(q)?.open)$(q).close();$('#d').close();aviso(`El pedido ${ab} ya no está en la hoja.`,1);ab=''}else if(tab==='pedido')abre(ab,tab)}}
   catch(e){$('#hora').textContent='Sin conexión con la hoja';if(!K)$('#hora').textContent='';else if(!$('#por').hidden){if($('#eE')){$('#eE').textContent=falla(e);$('#en').querySelector('button').textContent='Entrar'}else if(NIPV()){descubre();$('#m').innerHTML=`<div class="vacio"><h2>No se pudo leer la hoja</h2><p class="err">${esc(falla(e))}</p></div>`}else acc().innerHTML=`<h1>No se pudo leer la hoja</h1><p>${esc(falla(e))}</p><button class="sol" id="re">Intentar otra vez</button>`,$('#re').onclick=lee}else if(!D)$('#m').innerHTML=`<div class="vacio"><h2>No se pudo leer la hoja</h2><p class="err">${esc(falla(e))}</p></div>`;else aviso(falla(e),1)}
   leyendo=false;$('#act').disabled=false}
 $('#act').onclick=lee;$('#sal').onclick=salir;
-let ult=Date.now();setInterval(()=>{if(!document.hidden&&Date.now()-ult>18e4){ult=Date.now();lee()}},15e3);
+let ult=Date.now();setInterval(()=>{if(!document.hidden&&Date.now()-ult>6e4){ult=Date.now();lee()}},15e3);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden&&Date.now()-ult>6e4){ult=Date.now();lee()}});
 const alDia=p=>D&&D.pedidos.find(x=>x.folio===p.folio)||p;
 async function cambia(p,campo,valor,linea){p=alDia(p);const antes=campo==='surtido'?p.lineas[linea].surtido:p[campo];
@@ -217,7 +217,7 @@ function resumen(){const [a,b]=rango(),P=D.pedidos.filter(p=>p.estado!=='CANCELA
   <div><dt>Pedidos</dt><dd>${P.length}</dd></div><div><dt>Ticket promedio</dt><dd>${P.length?m$(v/P.length):'—'}</dd></div><div><dt>Por cobrar, con envío</dt><dd>${m$(S(deb,'total'))}</dd></div></dl></section>
   ${!P.length?'<div class="panel solo vacio">No hay pedidos en este periodo.</div>':`${a!==b?`<section class="panel solo"><h2>Ganancia por <span id="gU"></span></h2><div class="graf" id="gr"></div><details><summary>Ver en tabla</summary><div id="gT"></div></details></section>`:''}
   <div class="dos"><section class="panel"><h2>Por categoría</h2>${tab(cat,'Categoría',1)}</section><section class="panel"><h2>Lo que más deja</h2>${tab(pro,'Producto')}</section></div>`}
-  <p class="nota">No incluye pedidos cancelados. La ganancia es el precio menos el costo de la prenda; el envío cobrado (${m$(S(P,'envio'))}) no se cuenta como ganancia ni como costo.</p><p class="nota">Versión 31 dic, 01:00</p>`;
+  <p class="nota">No incluye pedidos cancelados. La ganancia es el precio menos el costo de la prenda; el envío cobrado (${m$(S(P,'envio'))}) no se cuenta como ganancia ni como costo.</p><p class="nota">Versión 31 dic, 13:30</p>`;
   if(P.length&&a!==b)grafica(P,a,b)}
 function grafica(P,a,b){const dias=Math.round((f0(b)-f0(a))/864e5)+1,u=dias<=31?'día':dias<=180?'semana':'mes',L=[];
   for(let s=a;s<=b;){let e;if(u==='día')e=s;else if(u==='semana')e=mas(s,6);else{const d=f0(s);e=iso(new Date(d.getFullYear(),d.getMonth()+1,0,12))}if(e>b)e=b;L.push({a:s,b:e,g:0,v:0,n:0});s=mas(e,1)}
